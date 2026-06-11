@@ -1,27 +1,35 @@
 const { sql, connectDB } = require("../config/db");
 
-// Obtener todas las personas
+// -----------------------------------------------------------------------------------------
+// PASO 1: OBTENER TODAS LAS PERSONAS
+// Aquí hacemos un SELECT que trae todos los datos de la tabla Personas.
+// Usamos "LEFT JOIN" con PrioridadesAtencion para traer también el nombre de la prioridad
+// (Alta, Media, Normal) en lugar de solo traer el número (1, 2 o 3).
+// -----------------------------------------------------------------------------------------
 const getPersonas = async (req, res) => {
     try {
-        const pool = await sql.connect();
+        const pool = await sql.connect(); // Nos conectamos a la base de datos
         const result = await pool.request().query(`
             SELECT p.Id, p.Nombre, p.Apellido, p.Cedula, p.PrioridadId, pr.Nombre as PrioridadNombre
             FROM Personas p
             LEFT JOIN PrioridadesAtencion pr ON p.PrioridadId = pr.Id
         `);
-        res.json(result.recordset);
+        res.json(result.recordset); // Devolvemos los datos en formato JSON al frontend
     } catch (error) {
         res.status(500).send({ message: "Error al obtener personas", error: error.message });
     }
 };
 
-// Obtener una persona por ID
+// -----------------------------------------------------------------------------------------
+// PASO 2: OBTENER UNA PERSONA POR SU ID
+// Funciona igual que el anterior, pero filtramos por un "Id" específico usando el WHERE.
+// -----------------------------------------------------------------------------------------
 const getPersonaById = async (req, res) => {
     try {
-        const { id } = req.params;
+        const { id } = req.params; // Sacamos el ID que viene en la URL de la petición
         const pool = await sql.connect();
         const result = await pool.request()
-            .input("Id", sql.Int, id)
+            .input("Id", sql.Int, id) // Le pasamos el parámetro de forma segura para evitar inyecciones SQL
             .query(`
                 SELECT p.Id, p.Nombre, p.Apellido, p.Cedula, p.PrioridadId, pr.Nombre as PrioridadNombre
                 FROM Personas p
@@ -38,14 +46,19 @@ const getPersonaById = async (req, res) => {
     }
 };
 
-// Crear nueva persona
+// -----------------------------------------------------------------------------------------
+// PASO 3: CREAR UNA NUEVA PERSONA
+// Recibimos los datos del formulario (Nombre, Apellido, Cedula, PrioridadId).
+// Si el usuario NO seleccionó una prioridad, buscamos automáticamente cuál es el ID
+// de la prioridad "Normal" para asignársela por defecto, cumpliendo con el requerimiento.
+// -----------------------------------------------------------------------------------------
 const createPersona = async (req, res) => {
     try {
         const { Nombre, Apellido, Cedula, PrioridadId } = req.body;
         const pool = await sql.connect();
         
-        // Si PrioridadId no viene, buscamos el ID de "Normal"
         let prioridadFinal = PrioridadId;
+        // Lógica de "Si no se selecciona, usar Normal"
         if (!prioridadFinal) {
             const resultPrioridad = await pool.request().query("SELECT TOP 1 Id FROM PrioridadesAtencion WHERE Nombre = 'Normal'");
             if (resultPrioridad.recordset.length > 0) {
@@ -53,6 +66,7 @@ const createPersona = async (req, res) => {
             }
         }
 
+        // Ejecutamos el INSERT con los datos recibidos
         await pool.request()
             .input("Nombre", sql.NVarChar, Nombre)
             .input("Apellido", sql.NVarChar, Apellido)
@@ -68,7 +82,10 @@ const createPersona = async (req, res) => {
     }
 };
 
-// Actualizar persona
+// -----------------------------------------------------------------------------------------
+// PASO 4: ACTUALIZAR PERSONA
+// Busca a la persona por su ID y actualiza sus campos con la sentencia UPDATE.
+// -----------------------------------------------------------------------------------------
 const updatePersona = async (req, res) => {
     try {
         const { id } = req.params;
@@ -96,7 +113,10 @@ const updatePersona = async (req, res) => {
     }
 };
 
-// Eliminar persona
+// -----------------------------------------------------------------------------------------
+// PASO 5: ELIMINAR PERSONA
+// Borra el registro haciendo un DELETE usando el ID como referencia.
+// -----------------------------------------------------------------------------------------
 const deletePersona = async (req, res) => {
     try {
         const { id } = req.params;
@@ -114,7 +134,12 @@ const deletePersona = async (req, res) => {
     }
 };
 
-// Endpoint GET /api/persona/prioridades
+// -----------------------------------------------------------------------------------------
+// PASO 6: OBTENER LISTA DE PRIORIDADES
+// Endpoint solicitado: GET /api/persona/prioridades
+// Simplemente hace un SELECT * a la tabla PrioridadesAtencion para que el frontend
+// pueda mostrar el menú desplegable (Select).
+// -----------------------------------------------------------------------------------------
 const getPrioridades = async (req, res) => {
     try {
         const pool = await sql.connect();

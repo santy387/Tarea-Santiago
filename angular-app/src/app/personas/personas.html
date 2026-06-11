@@ -1,6 +1,11 @@
 <div class="personas-container">
     <h2>Gestión de Personas</h2>
   
+    <!-- =========================================================================
+         SECCIÓN 1: FORMULARIO DE CREAR / EDITAR
+         Aquí se usa [(ngModel)] para vincular los inputs de HTML con la variable
+         "personaForm" del archivo .ts. 
+    ========================================================================== -->
     <div class="card">
       <div class="card-header">
         <h3>{{ isEditing ? 'Editar Persona' : 'Nueva Persona' }}</h3>
@@ -20,9 +25,14 @@
               <label>Cédula</label>
               <input type="text" [(ngModel)]="personaForm.Cedula" name="cedula" required placeholder="Ej. 123456789">
             </div>
+
+            <!-- SELECT DE PRIORIDAD 
+                 Cumple el criterio: "Permite elegir prioridad" y carga las 
+                 opciones de la base de datos usando un *ngFor -->
             <div class="form-group">
               <label>Prioridad</label>
               <select [(ngModel)]="personaForm.PrioridadId" name="prioridad">
+                <!-- Opción por defecto para que se asigne "Normal" en el backend si no se elige nada -->
                 <option [ngValue]="undefined">Seleccione (Por defecto: Normal)</option>
                 <option *ngFor="let prio of prioridades" [ngValue]="prio.Id">
                   {{ prio.Nombre }}
@@ -32,6 +42,7 @@
           </div>
           
           <div class="form-actions">
+            <!-- Botón bloqueado si el formulario está inválido -->
             <button type="submit" class="btn btn-primary" [disabled]="!personaFormRef.form.valid">
               {{ isEditing ? 'Actualizar' : 'Guardar' }}
             </button>
@@ -41,9 +52,16 @@
       </div>
     </div>
   
+    <!-- =========================================================================
+         SECCIÓN 2: TABLA CON BÚSQUEDA
+    ========================================================================== -->
     <div class="card mt-2">
       <div class="card-header d-flex-between">
         <h3>Lista de Personas</h3>
+        
+        <!-- BARRA DE BÚSQUEDA 
+             Vinculada a "searchTerm" en el .ts. Cada vez que el usuario teclea, 
+             Angular actualiza automáticamente la tabla. -->
         <div class="search-box">
           <input type="text" [(ngModel)]="searchTerm" placeholder="Buscar nombre, apellido o cédula...">
         </div>
@@ -60,16 +78,24 @@
             </tr>
           </thead>
           <tbody>
+            <!-- RECORRIDO DE LA TABLA 
+                 En lugar de usar 'personas', usamos 'filteredPersonas' que ya 
+                 trae el filtro de búsqueda aplicado. -->
             <tr *ngFor="let persona of filteredPersonas">
               <td>{{ persona.Id }}</td>
               <td>{{ persona.Nombre }} {{ persona.Apellido }}</td>
               <td>{{ persona.Cedula }}</td>
+              
+              <!-- ETIQUETA VISUAL
+                   Cumple el criterio: "Mostrar etiqueta visual en la tabla".
+                   Asigna la clase de color con getPrioridadColor(). -->
               <td>
                 <span class="badge" [ngClass]="getPrioridadColor(persona.PrioridadNombre || 'Normal')">
                   {{ persona.PrioridadNombre || 'Normal' }}
                 </span>
               </td>
               <td>
+                <!-- ACCIONES (Cumple criterio "Se puede editar y eliminar") -->
                 <button class="btn btn-sm btn-info" (click)="editPersona(persona)">Editar</button>
                 <button class="btn btn-sm btn-danger ml-1" (click)="deletePersona(persona.Id!)">Eliminar</button>
               </td>
@@ -82,4 +108,3 @@
       </div>
     </div>
   </div>
-  
